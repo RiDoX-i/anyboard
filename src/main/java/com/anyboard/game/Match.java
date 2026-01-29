@@ -1,0 +1,89 @@
+package com.anyboard.game;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.OptionalInt;
+
+/** One match of a game: keeps the current state, refuses illegal moves and can take moves back. */
+public final class Match<S, M> {
+
+    private final Game<S, M> game;
+    private final Deque<S> earlier = new ArrayDeque<>();
+    private S state;
+    private List<M> legalMoves;
+
+    public Match(Game<S, M> game) {
+        this.game = game;
+        restart();
+    }
+
+    public Game<S, M> game() {
+        return game;
+    }
+
+    public S state() {
+        return state;
+    }
+
+    /** The player whose turn it is. Only meaningful while the match is not over. */
+    public int playerToMove() {
+        return game.playerToMove(state);
+    }
+
+    /** The moves the player to move may choose from. Empty once the match is over. */
+    public List<M> legalMoves() {
+        return legalMoves;
+    }
+
+    public boolean isOver() {
+        return legalMoves.isEmpty();
+    }
+
+    public void play(M move) {
+        if (!legalMoves.contains(move)) {
+            throw new IllegalArgumentException("Illegal move: " + move);
+        }
+        earlier.push(state);
+        enter(game.play(state, move));
+    }
+
+    /** Takes the last move back. Returns false if there is none. */
+    public boolean undo() {
+        if (earlier.isEmpty()) {
+            return false;
+        }
+        enter(earlier.pop());
+        return true;
+    }
+
+    /** Starts again from the beginning. */
+    public void restart() {
+        earlier.clear();
+        enter(game.start());
+    }
+
+    /** The player with the best result, or nothing if the match goes on or the best is shared. */
+    public OptionalInt winner() {
+        if (!isOver()) {
+            return OptionalInt.empty();
+        }
+        int winner = -1;
+        double best = -1;
+        for (int player = 0; player < game.players(); player++) {
+            double result = game.result(state, player);
+            if (result > best) {
+                best = result;
+                winner = player;
+            } else if (result == best) {
+                winner = -1;
+            }
+        }
+        return winner < 0 ? OptionalInt.empty() : OptionalInt.of(winner);
+    }
+
+    private void enter(S next) {
+        state = next;
+        legalMoves = List.copyOf(game.legalMoves(next));
+    }
+}
