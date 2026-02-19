@@ -2,15 +2,18 @@ package com.anyboard.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.anyboard.examples.tictactoe.TicTacToe;
 import com.anyboard.game.Cell;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 class AlphaBetaPlayerTest {
 
     private final TicTacToe game = new TicTacToe();
-    private final Player<TicTacToe.State, Cell> computer = new AlphaBetaPlayer<>(Evaluator.none(), 9);
+    private final Player<TicTacToe.State, Cell> computer =
+            new AlphaBetaPlayer<>(Evaluator.none(), Duration.ofSeconds(10));
 
     @Test
     void takesTheWinInsteadOfBlocking() {
@@ -31,6 +34,14 @@ class AlphaBetaPlayerTest {
     void neverLosesTicTacToe() {
         assertNeverLoses(game.start(), 0);
         assertNeverLoses(game.start(), 1);
+    }
+
+    @Test
+    void answersWhenThereIsNoTimeToThink() {
+        Player<TicTacToe.State, Cell> hurried =
+                new AlphaBetaPlayer<>(Evaluator.none(), Duration.ZERO);
+
+        assertNotNull(hurried.chooseMove(game, game.start()));
     }
 
     private void assertNeverLoses(TicTacToe.State state, int computerSeat) {
