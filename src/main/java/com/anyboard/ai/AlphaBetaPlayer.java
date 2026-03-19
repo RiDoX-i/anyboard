@@ -3,7 +3,9 @@ package com.anyboard.ai;
 import com.anyboard.game.Game;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Looks ahead through every line of play and assumes the opponent always finds the best answer.
@@ -15,6 +17,7 @@ import java.util.List;
 public final class AlphaBetaPlayer<S, M> implements Player<S, M> {
 
     private static final int MAX_DEPTH = 100;
+    private static final int MAX_REMEMBERED = 500_000;
     private static final double WIN = 1e9;
     private static final double MAX_ESTIMATE = 1e6;
 
@@ -50,6 +53,12 @@ public final class AlphaBetaPlayer<S, M> implements Player<S, M> {
 
         private final Game<S, M> game;
         private final long started = System.nanoTime();
+
+        /** What earlier lines found out about a state that can be reached in several ways. */
+        private final Map<S, Memory<M>> memories = new HashMap<>();
+
+        /** How often a move refuted a line. Such moves are tried first, which skips more lines. */
+        private final Map<M, Integer> refutations = new HashMap<>();
 
         /** Whether the search stopped anywhere before the end of the match. */
         private boolean stoppedEarly;
@@ -103,6 +112,14 @@ public final class AlphaBetaPlayer<S, M> implements Player<S, M> {
             if (System.nanoTime() - started > timeLimit) {
                 throw TimeUp.INSTANCE;
             }
+            Memory<M> memory = memories.get(state);
+            if (memory != null && memory.depth() >= depth) {
+                double value = memory.valueAt(ply);
+                if (memory.settles(value, alpha, beta)) {
+                    stoppedEarly |= !memory.complete();
+                    return value;
+                }
+            }
             int player = game.playerToMove(state);
             List<M> moves = game.legalMoves(state);
             if (moves.isEmpty()) {
@@ -113,14 +130,69 @@ public final class AlphaBetaPlayer<S, M> implements Player<S, M> {
                 double estimate = evaluator.evaluate(state, player);
                 return Math.max(-MAX_ESTIMATE, Math.min(MAX_ESTIMATE, estimate));
             }
+
+            boolean stoppedEarlyElsewhere = stoppedEarly;
+            stoppedEarly = false;
             double best = Double.NEGATIVE_INFINITY;
-            for (M move : moves) {
-                best = Math.max(best, valueOf(state, move, depth, ply, Math.max(alpha, best), beta));
+            M bestMove = null;
+            for (M move : promisingFirst(moves, memory)) {
+                double value = valueOf(state, move, depth, ply, Math.max(alpha, best), beta);
+                if (value > best) {
+                    best = value;
+                    bestMove = move;
+                }
                 if (best >= beta) {
+                    refutations.merge(move, depth * depth, Integer::sum);
                     break;
                 }
             }
+            if (memory != null || memories.size() < MAX_REMEMBERED) {
+                Bound bound = best >= beta ? Bound.AT_LEAST : best <= alpha ? Bound.AT_MOST : Bound.EXACT;
+                memories.put(state, Memory.of(best, bound, depth, ply, !stoppedEarly, bestMove));
+            }
+            stoppedEarly |= stoppedEarlyElsewhere;
             return best;
+        }
+
+        private List<M> promisingFirst(List<M> moves, Memory<M> memory) {
+            List<M> sorted = new ArrayList<>(moves);
+            sorted.sort((a, b) -> refutations.getOrDefault(b, 0) - refutations.getOrDefault(a, 0));
+            if (memory != null && sorted.remove(memory.bestMove())) {
+                sorted.add(0, memory.bestMove());
+            }
+            return sorted;
+        }
+    }
+
+    private enum Bound {
+        EXACT,
+        AT_LEAST,
+        AT_MOST
+    }
+
+    /**
+     * The result of searching a state. Wins are stored by their distance from that state, because
+     * another line may reach it sooner or later.
+     */
+    private record Memory<M>(double value, Bound bound, int depth, boolean complete, M bestMove) {
+
+        static <M> Memory<M> of(
+                double value, Bound bound, int depth, int ply, boolean complete, M bestMove) {
+            double stored = Math.abs(value) > MAX_ESTIMATE ? value + Math.signum(value) * ply : value;
+            // A line that was followed to the end does not get better by looking further.
+            return new Memory<>(stored, bound, complete ? MAX_DEPTH : depth, complete, bestMove);
+        }
+
+        double valueAt(int ply) {
+            return Math.abs(value) > MAX_ESTIMATE ? value - Math.signum(value) * ply : value;
+        }
+
+        boolean settles(double value, double alpha, double beta) {
+            return switch (bound) {
+                case EXACT -> true;
+                case AT_LEAST -> value >= beta;
+                case AT_MOST -> value <= alpha;
+            };
         }
     }
 
