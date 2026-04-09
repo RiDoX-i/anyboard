@@ -121,6 +121,9 @@ public final class AlphaBetaPlayer<S, M> implements Player<S, M> {
                 }
             }
             int player = game.playerToMove(state);
+            if (player == Game.CHANCE) {
+                throw new IllegalArgumentException("AlphaBetaPlayer only plays games without luck");
+            }
             List<M> moves = game.legalMoves(state);
             if (moves.isEmpty()) {
                 return finalValue(game.result(state, player), ply);
