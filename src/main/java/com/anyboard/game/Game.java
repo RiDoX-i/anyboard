@@ -70,4 +70,15 @@ public interface Game<S, M> {
         }
         return moves.get(moves.size() - 1);
     }
+
+    /**
+     * For games where players cannot see everything, such as the cards in another hand. Returns the
+     * state with the parts that this player cannot see dealt again at random, so that the computer
+     * has to guess like everybody else. What the player does see must stay the same.
+     *
+     * <p>Leave it alone if nothing is hidden.
+     */
+    default S guessHidden(S state, int viewer, RandomGenerator random) {
+        return state;
+    }
 }

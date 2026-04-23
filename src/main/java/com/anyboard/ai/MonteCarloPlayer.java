@@ -13,8 +13,8 @@ import java.util.random.RandomGenerator;
  * Plays thousands of quick random matches from the current state and picks the move that did best.
  * The better a move does, the more of those matches start with it (Monte Carlo tree search).
  *
- * <p>It needs nothing but the rules: no {@link Evaluator}, and it copes with luck and any number of
- * players.
+ * <p>It needs nothing but the rules: no {@link Evaluator}, and it copes with luck, hidden cards and
+ * any number of players.
  */
 public final class MonteCarloPlayer<S, M> implements Player<S, M> {
 
@@ -55,11 +55,12 @@ public final class MonteCarloPlayer<S, M> implements Player<S, M> {
         if (moves.size() == 1) {
             return moves.get(0);
         }
+        int viewer = game.playerToMove(state);
         long started = System.nanoTime();
         Node<M> root = new Node<>(Game.CHANCE);
         int playouts = 0;
         do {
-            playOnce(game, state, root);
+            playOnce(game, game.guessHidden(state, viewer, random), root);
             playouts++;
         } while (playouts < maxPlayouts && System.nanoTime() - started < timeLimit);
 
@@ -119,6 +120,9 @@ public final class MonteCarloPlayer<S, M> implements Player<S, M> {
         private final int player;
         private final Map<M, Node<M>> children = new HashMap<>();
         private int visits;
+
+        /** How often the move could have been made. With hidden cards that is not always. */
+        private int chances;
         private double points;
 
         Node(int player) {
@@ -141,8 +145,9 @@ public final class MonteCarloPlayer<S, M> implements Player<S, M> {
                     untried.add(move);
                     continue;
                 }
+                child.chances++;
                 double score = child.points / child.visits
-                        + CURIOSITY * Math.sqrt(Math.log(visits + 1) / child.visits);
+                        + CURIOSITY * Math.sqrt(Math.log(child.chances + 1) / child.visits);
                 if (score > bestScore) {
                     bestScore = score;
                     best = move;
