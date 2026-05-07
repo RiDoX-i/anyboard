@@ -5,6 +5,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Random;
+import java.util.function.IntPredicate;
 import java.util.random.RandomGenerator;
 
 /**
@@ -67,6 +68,17 @@ public final class Match<S, M> {
         }
         enter(earlier.pop());
         return true;
+    }
+
+    /**
+     * Takes moves back until it is the turn of one of these players again. Against a computer a plain
+     * {@link #undo} is not enough, because the computer would make the same move again.
+     */
+    public void undoToTurnOf(IntPredicate players) {
+        boolean undone = undo();
+        while (undone && !players.test(playerToMove())) {
+            undone = undo();
+        }
     }
 
     /** Starts again from the beginning. */

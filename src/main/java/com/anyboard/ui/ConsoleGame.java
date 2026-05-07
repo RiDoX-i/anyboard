@@ -77,7 +77,7 @@ public final class ConsoleGame<S, M> {
                 return false;
             }
             if (typed.equals("undo")) {
-                undo();
+                match.undoToTurnOf(seat -> !computers.containsKey(seat));
                 return true;
             }
             int number = typed.matches("\\d{1,6}") ? Integer.parseInt(typed) : 0;
@@ -86,14 +86,6 @@ public final class ConsoleGame<S, M> {
                 return true;
             }
             out.println("That is not one of the moves");
-        }
-    }
-
-    /** Goes back to the last choice a person made, or the computer would just play again. */
-    private void undo() {
-        boolean undone = match.undo();
-        while (undone && computers.containsKey(match.playerToMove())) {
-            undone = match.undo();
         }
     }
 
