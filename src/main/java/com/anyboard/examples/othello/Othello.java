@@ -41,7 +41,7 @@ public final class Othello implements Game<Othello.State, Cell> {
         }
     }
 
-    private static final int SIZE = 8;
+    static final int SIZE = 8;
 
     @Override
     public State start() {
