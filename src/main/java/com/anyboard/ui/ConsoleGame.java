@@ -38,9 +38,7 @@ public final class ConsoleGame<S, M> {
     /** Plays until the match is over or somebody types quit. */
     public void run() {
         while (!match.isOver()) {
-            out.println();
-            out.println(match.state());
-            out.println();
+            printState();
             int player = match.playerToMove();
             Player<S, M> computer = computers.get(player);
             if (computer != null) {
@@ -51,12 +49,19 @@ public final class ConsoleGame<S, M> {
                 return;
             }
         }
-        out.println();
-        out.println(match.state());
-        out.println();
+        printState();
         out.println(match.winner().isPresent()
                 ? name(match.winner().getAsInt()) + " wins"
                 : "It is a draw");
+    }
+
+    private void printState() {
+        out.println();
+        if (!match.luck().isEmpty()) {
+            out.println("Luck brings " + match.luck());
+        }
+        out.println(match.state());
+        out.println();
     }
 
     /** Returns false if the person wants to stop. */

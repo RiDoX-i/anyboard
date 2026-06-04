@@ -1,6 +1,7 @@
 package com.anyboard.game;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.OptionalInt;
@@ -19,6 +20,7 @@ public final class Match<S, M> {
     private final Deque<S> earlier = new ArrayDeque<>();
     private S state;
     private List<M> legalMoves;
+    private List<M> luck = List.of();
 
     public Match(Game<S, M> game) {
         this(game, new Random());
@@ -47,6 +49,11 @@ public final class Match<S, M> {
     /** The moves the player to move may choose from. Empty once the match is over. */
     public List<M> legalMoves() {
         return legalMoves;
+    }
+
+    /** What was rolled or drawn since the last player moved, so that you can show it. */
+    public List<M> luck() {
+        return luck;
     }
 
     public boolean isOver() {
@@ -109,9 +116,13 @@ public final class Match<S, M> {
     private void enter(S next) {
         state = next;
         legalMoves = List.copyOf(game.legalMoves(next));
+        List<M> drawn = new ArrayList<>();
         while (!isOver() && game.playerToMove(state) == Game.CHANCE) {
-            state = game.play(state, game.drawChance(state, random));
+            M move = game.drawChance(state, random);
+            drawn.add(move);
+            state = game.play(state, move);
             legalMoves = List.copyOf(game.legalMoves(state));
         }
+        luck = List.copyOf(drawn);
     }
 }

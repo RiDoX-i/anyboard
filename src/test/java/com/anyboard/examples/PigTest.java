@@ -53,6 +53,7 @@ class PigTest {
         match.play(Move.ROLL);
 
         assertNotEquals(Game.CHANCE, match.playerToMove());
+        assertEquals(1, match.luck().size());
         assertTrue(match.undo());
         assertEquals(game.start(), match.state());
     }
