@@ -97,8 +97,20 @@ final class BoardCanvas extends JComponent {
             paintToken(g, token, x, y, size);
         }
         if (hints.contains(cell)) {
+            paintHint(g, token != null, x, y, size);
+        }
+    }
+
+    /** A dot on an empty cell, or a ring around a token so that it stays readable. */
+    private static void paintHint(Graphics2D g, boolean ring, int x, int y, int size) {
+        g.setColor(HINT);
+        if (ring) {
+            int diameter = size * 5 / 6;
+            g.setStroke(new BasicStroke(Math.max(2, size / 24)));
+            g.drawOval(x + (size - diameter) / 2, y + (size - diameter) / 2, diameter, diameter);
+            g.setStroke(new BasicStroke(1));
+        } else {
             int dot = size / 5;
-            g.setColor(HINT);
             g.fillOval(x + (size - dot) / 2, y + (size - dot) / 2, dot, dot);
         }
     }
