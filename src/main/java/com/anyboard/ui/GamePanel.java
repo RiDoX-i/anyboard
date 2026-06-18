@@ -5,6 +5,7 @@ import com.anyboard.game.Cell;
 import com.anyboard.game.Match;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.List;
@@ -107,6 +108,9 @@ final class GamePanel<S, M> extends JPanel {
             seats.addItem("You are " + view.playerName(player));
         }
         seats.addItem("No computer");
+        // Some systems cut off the longest name without this extra room.
+        Dimension size = seats.getPreferredSize();
+        seats.setPreferredSize(new Dimension(size.width + 24, size.height));
         seats.addActionListener(event -> {
             int seat = seats.getSelectedIndex();
             person = seat < match.game().players() ? seat : PEOPLE_ONLY;
